@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>票证检测矫正模型</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>票证检测矫正模型</h1>
+            <div class="header-links">
+                <a href="/docs" target="_blank" class="header-link">API 文档 (Swagger UI)</a>
+                <a href="#" id="algorithm-info-link" class="header-link">算法流程说明</a>
+            </div>
+        </header>
+
+        <div class="main-content">
+            <!-- 输入区域 -->
+            <section class="input-section">
+                <h2>图片输入</h2>
+                <div class="file-upload-area" id="upload-area">
+                    <input type="file" id="file-input" accept="image/*" hidden>
+                    <div class="upload-placeholder">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        <p>点击或拖拽图片到此处</p>
+                        <p class="hint">支持 JPG、PNG 等格式</p>
+                    </div>
+                    <button class="clear-icon" id="clear-icon" style="display: none;" title="清空">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <line x1="18" y1="6" x2="6" y2="18"></line>
+                            <line x1="6" y1="6" x2="18" y2="18"></line>
+                        </svg>
+                    </button>
+                </div>
+                <div class="action-buttons">
+                    <button class="btn btn-primary" id="detect-btn" disabled>检测矫正</button>
+                </div>
+            </section>
+
+            <!-- 结果展示区域 -->
+            <section class="result-section" id="result-section">
+                <!-- 加载状态 -->
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>正在处理中...</p>
+                </div>
+
+                <!-- 错误提示 -->
+                <div class="error-message" id="error-message"></div>
+
+                <!-- 结果内容 -->
+                <div class="result-content" id="result-content">
+                    <!-- 检测信息 -->
+                    <div class="result-info">
+                        <h3>检测结果</h3>
+                        <div class="info-grid">
+                            <div class="info-item">
+                                <span class="info-label">检测到票证数：</span>
+                                <span class="info-value" id="ticket-count">-</span>
+                            </div>
+                            <div class="info-item">
+                                <span class="info-label">平均置信度：</span>
+                                <span class="info-value" id="avg-score">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 矫正后的图片 -->
+                    <div class="corrected-images" id="corrected-images">
+                        <h3>矫正后的图片</h3>
+                        <div class="image-grid" id="image-grid"></div>
+                    </div>
+
+                    <!-- 详细信息 -->
+                    <div class="details-section">
+                        <h3>详细信息</h3>
+                        <div class="details-tabs">
+                            <button class="detail-tab-btn active" data-detail="polygons">多边形坐标</button>
+                            <button class="detail-tab-btn" data-detail="raw">原始 JSON</button>
+                        </div>
+                        <div class="detail-content">
+                            <pre id="polygons-data" class="detail-tab-content active"></pre>
+                            <pre id="raw-data" class="detail-tab-content"></pre>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- 算法流程说明模态框 -->
+        <div class="modal" id="algorithm-modal">
+            <div class="modal-content">
+                <span class="modal-close" id="modal-close">&times;</span>
+                <h2>算法流程说明</h2>
+                <div class="algorithm-info">
+                    <h3>1. 模型架构</h3>
+                    <p>本模型基于 ResNet18 架构，使用 ImageNet 预训练参数进行初始化，在海量真实场景训练数据集上进行训练。</p>
+                    
+                    <h3>2. 检测流程</h3>
+                    <ol>
+                        <li><strong>目标检测</strong>：使用热力图（Heatmap）和边界框回归（Bounding Box Regression）技术检测票证位置</li>
+                        <li><strong>角度分类</strong>：对检测到的票证进行方向分类，识别旋转角度（0°、90°、180°、270°）</li>
+                        <li><strong>复印件识别</strong>：判断票证是否为复印件（0=原件，1=复印件）</li>
+                        <li><strong>图像矫正</strong>：根据检测到的角度信息，对票证进行旋转矫正</li>
+                        <li><strong>透视变换</strong>：将任意四边形区域拉平为矩形，得到矫正后的票证图像</li>
+                    </ol>
+                    
+                    <h3>3. 输出字段说明</h3>
+                    <table class="info-table">
+                        <thead>
+                            <tr>
+                                <th>字段名称</th>
+                                <th>说明</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>polygons</td>
+                                <td>检测到的任意四边形四个顶点坐标，依次为左上、右上、右下、左下</td>
+                            </tr>
+                            <tr>
+                                <td>scores</td>
+                                <td>检测置信度，值域 0 到 1 之间，表示检测的可行度</td>
+                            </tr>
+                            <tr>
+                                <td>labels</td>
+                                <td>票证方向分类：0=0°（正常），1=90°（顺时针旋转90度），2=180°（顺时针旋转180度），3=270°（顺时针旋转270度）</td>
+                            </tr>
+                            <tr>
+                                <td>layout</td>
+                                <td>复印件分类：0=原件，1=复印件</td>
+                            </tr>
+                            <tr>
+                                <td>output_imgs</td>
+                                <td>矫正后的子图区域像素值（base64编码）</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    
+                    <h3>4. 技术特点</h3>
+                    <ul>
+                        <li>支持多张票证同时检测和矫正</li>
+                        <li>自动识别票证旋转角度并进行矫正</li>
+                        <li>能够区分原件和复印件</li>
+                        <li>输出高精度的多边形坐标信息</li>
+                        <li>提供矫正后的清晰图像</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>

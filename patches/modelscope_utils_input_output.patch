@@ -1,0 +1,30 @@
+diff --git a/modelscope/utils/input_output.py b/modelscope/utils/input_output.py
+index 59128ec..e33ed54 100644
+--- a/modelscope/utils/input_output.py
++++ b/modelscope/utils/input_output.py
+@@ -70,10 +70,21 @@ Todo:
+ def create_pipeline(model_id: str,
+                     revision: str,
+                     external_engine_for_llm: bool = True):
+-    model_configuration_file = model_file_download(
+-        model_id=model_id,
+-        file_path=ModelFile.CONFIGURATION,
+-        revision=revision)
++        # Check if model_id is a local path
++    if os.path.exists(model_id):
++        # Use local path directly
++        model_configuration_file = os.path.join(model_id, ModelFile.CONFIGURATION)
++        if not os.path.exists(model_configuration_file):
++            raise FileNotFoundError(
++                f'Configuration file not found at {model_configuration_file}. '
++                f'Please ensure the model directory contains {ModelFile.CONFIGURATION}.'
++            )
++    else:
++        # Download from ModelScope Hub
++        model_configuration_file = model_file_download(
++            model_id=model_id,
++            file_path=ModelFile.CONFIGURATION,
++            revision=revision)
+     cfg = Config.from_file(model_configuration_file)
+     return pipeline(
+         task=cfg.task,

@@ -1,0 +1,33 @@
+services:
+  server:
+    container_name: card_correction_server
+    build:
+      context: .
+      dockerfile: Dockerfile.modelscope
+    image: denghui/modelscope:offline-gpu
+    command: modelscope server --model_id=/data/models/iic/cv_resnet18_card_correction --revision=master
+    ports:
+      - "8502:8000"
+    volumes:
+      - /data/models:/data/models
+    restart: unless-stopped
+
+  api:
+    container_name: card_correction_api
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    image: denghui/card_correction_api:latest
+    ports:
+      - "8503:8001"
+    volumes:
+      - uploads_tmp:/tmp/uploads
+    environment:
+      - MODELSCOPE_SERVER_URL=http://server:8000
+      - SERVICE_BASE_URL=http://api:8001
+    depends_on:
+      - server
+    restart: unless-stopped
+
+volumes:
+  uploads_tmp:

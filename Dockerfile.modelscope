@@ -1,0 +1,27 @@
+# 基于官方 ModelScope 镜像
+
+FROM modelscope-registry.cn-hangzhou.cr.aliyuncs.com/modelscope-repo/modelscope:ubuntu22.04-cuda12.1.0-py310-torch2.3.1-tf2.16.1-1.22.2
+
+# 安装必要的工具
+RUN apt-get update && apt-get install -y patch git && rm -rf /var/lib/apt/lists/*
+
+# ModelScope 版本（与基础镜像版本对应）
+ARG MODELSCOPE_VERSION=v1.22.2
+
+# 复制补丁文件
+COPY patches/modelscope_utils_input_output.patch /tmp/modelscope_utils_input_output.patch
+
+# 下载指定版本的 ModelScope 源码，应用补丁并安装
+RUN pip uninstall modelscope -y && \
+    git clone --depth 1 --branch ${MODELSCOPE_VERSION} https://github.com/modelscope/modelscope.git /tmp/modelscope-src && \
+    cd /tmp/modelscope-src && \
+    patch -p1 < /tmp/modelscope_utils_input_output.patch && \
+    pip install --no-cache-dir . -f https://modelscope.oss-cn-beijing.aliyuncs.com/releases/repo.html && \
+    cd / && \
+    pip cache purge && \
+    rm -rf /tmp/modelscope-src /tmp/modelscope_utils_input_output.patch
+
+# RUN modelscope download --model iic/cv_resnet18_card_correction --local_dir /data/models/iic/cv_resnet18_card_correction
+# 设置工作目录
+WORKDIR /app
+

@@ -1,0 +1,42 @@
+# Git 相关
+.git
+.gitignore
+
+# Python 相关
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.so
+*.egg
+*.egg-info
+dist
+build
+
+# 虚拟环境
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# 其他
+*.md
+.DS_Store
+compose.yaml
+docker-compose.yml
+Dockerfile*
+.dockerignore
+
+# 不需要的文件
+modelscope/tests/
+modelscope/docs/
+modelscope/examples/
+modelscope/.github/
+
+
